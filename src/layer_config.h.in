@@ -1,0 +1,21 @@
+// Generated from layer_config.h.in by CMake -- do not edit the generated copy.
+//
+// The layer name lives in CMakeLists.txt and flows from there into both this
+// header and the JSON manifest, so the two can never drift apart.
+
+#pragma once
+
+#define LAYER_NAME "@LAYER_NAME@"
+#define LAYER_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define LAYER_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define LAYER_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define LAYER_VERSION_STRING "@PROJECT_VERSION@"
+
+// Read by the loader, not by us: the loader keeps this layer dormant unless
+// LAYER_ENV_ENABLE is set, and skips it outright if LAYER_ENV_DISABLE is set.
+// Defined here only so the README-facing names have one source of truth.
+#define LAYER_ENV_ENABLE "@LAYER_ENV_ENABLE@"
+#define LAYER_ENV_DISABLE "@LAYER_ENV_DISABLE@"
+
+// Ours: optional path to tee log output to, for hosts that swallow stderr.
+#define LAYER_ENV_LOG_FILE "@LAYER_ENV_LOG_FILE@"

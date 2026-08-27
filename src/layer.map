@@ -1,0 +1,8 @@
+/* The loader only ever needs one symbol from us. Hiding everything else keeps
+   the layer from interposing OpenXR symbols on the loader or the runtime. */
+{
+    global:
+        xrNegotiateLoaderApiLayerInterface;
+    local:
+        *;
+};
