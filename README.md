@@ -141,8 +141,20 @@ sudo cmake --install build --prefix /usr
 ```
 
 Two files: the library into `/usr/lib/`, and the manifest into
-`/usr/share/openxr/1/api_layers/implicit.d/`, which the loader scans as one of
-its XDG data directories.
+`/usr/share/openxr/1/api_layers/implicit.d/`. The loader searches these
+directories for implicit layer manifests, in order — the constants are compiled
+into `libopenxr_loader.so` as `SYSCONFDIR`, `FALLBACK_CONFIG_DIRS` and
+`FALLBACK_DATA_DIRS`:
+
+1. `$XDG_CONFIG_HOME/openxr/1/api_layers/implicit.d` (or `~/.config/…`)
+2. each of `$XDG_CONFIG_DIRS` (or `/etc/xdg`)
+3. `/etc/openxr/1/api_layers/implicit.d`
+4. `$XDG_DATA_HOME/openxr/1/api_layers/implicit.d` (or `~/.local/share/…`)
+5. each of `$XDG_DATA_DIRS` (or `/usr/local/share:/usr/share`) ← the install above
+
+So `/etc/openxr/1/api_layers/implicit.d/` is an equally valid destination, and
+the answer if something in your environment sets `XDG_DATA_DIRS` without
+`/usr/share` in it. It is not needed otherwise.
 
 **The prefix matters.** The manifest names the library by filename only, so the
 loader resolves it through `dlopen` and the dynamic linker has to be able to find
@@ -186,6 +198,37 @@ you used:
 sudo rm /usr/share/openxr/1/api_layers/implicit.d/XR_APILAYER_MDIAS_enable_quadviews.json
 sudo rm /usr/lib/libXR_APILAYER_MDIAS_enable_quadviews.so
 ```
+
+### Steam, Proton and Lutris
+
+Installing the layer is not enough for a game that runs under Proton. The Steam
+Linux Runtime puts the game in a pressure-vessel container with its own `/usr`
+and `/etc`, so an installed layer is invisible from inside it — no location on
+the host helps, `/etc/openxr` included. Importing host layers is a container
+option, and it is off by default:
+
+> Do not import OpenXR 1 layers from the host system. *[Default unless
+> `$PRESSURE_VESSEL_IMPORT_OPENXR_1_LAYERS` is 1]*
+
+So add it to the game's environment. In Steam, as launch options:
+
+```
+PRESSURE_VESSEL_IMPORT_OPENXR_1_LAYERS=1 XR_QUADVIEWSLAYER_ENABLE=1 %command%
+```
+
+In Lutris, as per-game environment variables under **System options**.
+
+Its sibling `PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1` is a separate switch
+covering the *runtime* rather than the layers, and is usually needed as well when
+the runtime is a Flatpak, as WiVRn typically is.
+
+This needs a pressure-vessel from around mid-2025 or newer; older builds have no
+OpenXR layer support at all, so the variable does nothing. `pressure-vessel-wrap
+--version` reports it, and `strings` on the same binary shows whether it knows
+the word `openxr`.
+
+Set `XR_QUADVIEWSLAYER_LOG_FILE` to confirm any of this actually took effect —
+Proton discards stderr, so that file is usually the only evidence you get.
 
 ## Testing the aware-application path
 

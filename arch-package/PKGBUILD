@@ -2,7 +2,7 @@
 
 pkgname=openxr-layer-enable-quadviews-git
 _pkgname=openxr-layer-enable-quadviews
-pkgver=r3.g1e3dda7
+pkgver=r5.g03c89b9
 pkgrel=1
 pkgdesc="OpenXR implicit API layer that forces quad views for applications that render in stereo"
 arch=('x86_64')

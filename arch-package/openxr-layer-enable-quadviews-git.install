@@ -4,5 +4,9 @@ post_install() {
 ==>     XR_QUADVIEWSLAYER_ENABLE=1 <app>
 ==> Tuning (focus FOV, per-view resolution) is documented in
 ==>     /usr/share/doc/openxr-layer-enable-quadviews-git/README.md
+==>
+==> Under Steam, Proton or Lutris the game runs in a container that hides the
+==> host's layers. Add this alongside the variable above:
+==>     PRESSURE_VESSEL_IMPORT_OPENXR_1_LAYERS=1
 EOF
 }
