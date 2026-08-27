@@ -3,7 +3,7 @@
 A Linux OpenXR implicit API layer.
 
 > **Vibe coded.** Written almost entirely by an LLM, then exercised against a
-> real runtime and headset (WiVRn/Monado, Quest 3).
+> real runtime and headset (modified WiVRn/Monado, Quest 3).
 
 **Goal:** force quad views on for applications that render in stereo, on runtimes
 that do support quad views.
@@ -75,51 +75,6 @@ the **peripheral** views, views 2 and 3 the **focus** views.
 Bad values are reported and fall back to the default; out-of-range values are
 clamped and reported. A typo in a launch script should not look like the feature
 silently not working.
-
-### On WiVRn, set `XR_QUADVIEWSLAYER_FOCUS_FOV_PERCENT=0`
-
-The resolution scales default to 100 and the FOV override has an off switch
-because a runtime offering quad views has usually already sized them on purpose,
-and WiVRn very much has. From `compositor::get_view_config`:
-
-> Quad views are the foveated encoder turned inside out. […] Context views never
-> reach the headset at more than the encoded resolution, so there is nothing to
-> gain from rendering them larger. The inset views cover the band the encoder
-> keeps at a 1:1 pixel ratio, so they are rendered at that same density.
-
-So on WiVRn:
-
-- The **peripheral** views are sized to the video stream's encoded resolution.
-  Rendering them larger is wasted work; smaller throws away stream quality.
-- The **focus** FOV comes from `foveation::inset_fov`, which is **centred on gaze**
-  and sized from the encoder's foveation scale, in tangent space.
-
-Forcing the focus views to a fixed fraction of the peripheral FOV therefore
-discards both the gaze centring and the encoder alignment: the application renders
-its sharp region somewhere other than where the stream preserves detail. The layer
-detects this and warns once, but the right setting on WiVRn is to leave them alone:
-
-```sh
-XR_QUADVIEWSLAYER_FOCUS_FOV_PERCENT=0
-```
-
-Measured on WiVRn, left focus view, same frame — the difference is not subtle:
-
-| | forced 50 % | runtime's own |
-| --- | --- | --- |
-| horizontal | `L-0.471 R0.349` (47.0°) | `L-0.194 R0.259` (26.0°) |
-| vertical | `U0.384 D-0.480` (49.5°) | `U0.070 D-0.400` (26.9°) |
-| centre offset from view axis | −3.5°, −2.8° | **+1.9°, −9.5°** |
-
-The forced band covers **3.3× the solid angle** into the same 631×667 swapchain —
-so 3.3× less angular density — and sits about 5° left and 7° above where the
-runtime puts it. That vertical offset is the gaze prior: WiVRn expects you to be
-looking somewhat downward, and keeps its 1:1 pixels there.
-
-The percentage is useful on runtimes that do *not* couple the focus views to
-anything — stock Monado's emulated path hardcodes them to half the peripheral FOV
-and copies the stereo dimensions into all four views, which really does double the
-pixel count.
 
 ### Without installing
 
@@ -232,52 +187,6 @@ XDG_DATA_HOME=$PWD/build/xdg XR_QUADVIEWSLAYER_ENABLE=1 \
   ./build/quadviews_aware_app                                  # 4 views
 ```
 
-Measured on WiVRn:
-
-| Run | `PRIMARY_STEREO` view count | Recommended sizes |
-| --- | --- | --- |
-| without the layer | 2 | 3096×3243 ×2 |
-| with the layer | **4** | 1152×1216 ×2, 631×667 ×2 |
-| with `XR_QUADVIEWSLAYER_OVERRIDE_AWARE_APPS=0` | 2 | 3096×3243 ×2 |
-
-The layer log distinguishes the two armed paths:
-
-```
-  application enables XR_VARJO_quad_views already; no injection needed, but a
-  PRIMARY_STEREO session will still be redirected
-  override ARMED (extension already enabled by the application): ...
-```
-
-versus, for an application that never named the extension:
-
-```
-  injecting XR_VARJO_quad_views into xrCreateInstance
-  override ARMED (extension injected): ...
-```
-
-## Sample output
-
-```
-[…] xrCreateApiLayerInstance: application "HelloXR" (version 0)
-[…]   OpenXR API:  1.0.60
-[…]   application requested 2 extension(s):
-[…]     XR_KHR_vulkan_enable
-[…]   XR_VARJO_quad_views is SUPPORTED by the runtime
-[…]   injecting XR_VARJO_quad_views into xrCreateInstance
-[…] config: focus FOV 50%, peripheral resolution 100%, focus resolution 100%
-[…] config: applications that enable XR_VARJO_quad_views are also overridden
-[…]   override ARMED (extension injected): stereo sessions will be redirected
-[…] xrEnumerateViewConfigurationViews: PRIMARY_STEREO -> PRIMARY_QUAD_VARJO, 4 views
-[…]   view 0 (peripheral): 1152x1216 -> 1152x1216 (100%)
-[…]   view 2 (focus): 631x667 -> 631x667 (100%)
-[…] xrBeginSession: PRIMARY_STEREO -> PRIMARY_QUAD_VARJO
-```
-
-The direct proof that the injection worked is a *disappearance*: without the
-layer, WiVRn logs `System has quad views but it is not allowed to expose them`
-and `hello_xr` reports `Available View Configuration Types: (1)`. With it, that
-line is gone and the count is `(2)`.
-
 ## Layout
 
 | Path | Contents |
@@ -321,8 +230,7 @@ which the spec requires to work for that name.
 ## Next steps
 
 - Each focus view stays centred on its peripheral view's pose. Eye-tracked focus
-  placement is a separate feature; note that WiVRn already does gaze centring
-  itself, which is another reason to leave its focus views alone.
+  placement is a separate feature.
 - Per-application profiles, if different titles want different tuning.
 - Nothing here touches a swapchain. Making a hardcoded-stereo application work
   would require synthesising the focus views in the layer, which means a graphics
