@@ -1,0 +1,53 @@
+# Maintainer: Micael Dias <kam1kaz3@gmail.com>
+
+pkgname=openxr-layer-enable-quadviews-git
+_pkgname=openxr-layer-enable-quadviews
+pkgver=r3.g1e3dda7
+pkgrel=1
+pkgdesc="OpenXR implicit API layer that forces quad views for applications that render in stereo"
+arch=('x86_64')
+url="https://github.com/mdias/openxr-layer-enable-quadviews"
+license=('MIT')
+# The .so itself only needs gcc-libs and glibc -- it deliberately does not link
+# the loader, since the loader is what dlopens it. openxr is here because the
+# layer is inert without a loader to load it; namcap will call that an unneeded
+# dependency, which is expected.
+depends=('gcc-libs' 'glibc' 'openxr')
+makedepends=('git' 'cmake')
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+install="$pkgname.install"
+source=("$_pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$srcdir/$_pkgname"
+    # No tags in the repository, so the untagged form from the VCS guidelines.
+    printf 'r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    # CMAKE_BUILD_TYPE=None so makepkg's own CFLAGS/CXXFLAGS/LDFLAGS apply
+    # instead of CMake's. BUILD_TESTING_CLIENT=OFF skips quadviews_aware_app:
+    # it is a developer tool, it is never installed, and it is the one target
+    # that links the loader.
+    cmake -B build -S "$srcdir/$_pkgname" \
+        -DCMAKE_BUILD_TYPE=None \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DBUILD_TESTING_CLIENT=OFF \
+        -Wno-dev
+    cmake --build build
+}
+
+package() {
+    # The install rules embed no paths, so DESTDIR staging is exact:
+    #   /usr/lib/libXR_APILAYER_MDIAS_enable_quadviews.so
+    #   /usr/share/openxr/1/api_layers/implicit.d/XR_APILAYER_MDIAS_enable_quadviews.json
+    DESTDIR="$pkgdir" cmake --install build
+
+    install -Dm644 "$srcdir/$_pkgname/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$srcdir/$_pkgname/README.md" \
+        "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

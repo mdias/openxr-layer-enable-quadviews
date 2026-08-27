@@ -118,6 +118,22 @@ despite the latter. Those are implicit-layer-only manifest keys, so in explicit
 mode `XR_ENABLE_API_LAYERS` is the only switch. `XR_QUADVIEWSLAYER_LOG_FILE` is
 ours rather than the loader's, and works in both modes.
 
+### Installing on Arch Linux
+
+`arch-package/` holds a PKGBUILD that builds the layer straight from this
+repository:
+
+```sh
+cd arch-package
+makepkg -si
+```
+
+That installs the same two files as below, into `/usr`, but tracked by pacman —
+`sudo pacman -R openxr-layer-enable-quadviews-git` removes them cleanly.
+
+I won't put this package on AUR because this is just a toy project for testing
+some things, and may also be useful for others.
+
 ### Installing
 
 ```sh

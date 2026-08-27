@@ -1,0 +1,8 @@
+post_install() {
+    cat <<'EOF'
+==> This layer is opt-in. It does nothing until you enable it per application:
+==>     XR_QUADVIEWSLAYER_ENABLE=1 <app>
+==> Tuning (focus FOV, per-view resolution) is documented in
+==>     /usr/share/doc/openxr-layer-enable-quadviews-git/README.md
+EOF
+}

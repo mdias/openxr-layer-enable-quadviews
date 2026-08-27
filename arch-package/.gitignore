@@ -1,0 +1,5 @@
+src/
+pkg/
+openxr-layer-enable-quadviews/
+*.pkg.tar.zst
+*.log
